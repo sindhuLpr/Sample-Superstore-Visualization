@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Superstore Sales by Category</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+<body>
+
+    <h2 style="text-align:center;">
+        Sample Superstore - Sales by Category
+    </h2>
+
+    <div style="width:75%; margin:auto;">
+        <canvas id="salesChart"></canvas>
+    </div>
+
+    <script>
+        fetch('category_sales.csv')
+        .then(response => response.text())
+        .then(csvText => {
+
+            const rows = csvText.trim().split('\n').slice(1);
+
+            const categories = [];
+            const sales = [];
+
+            rows.forEach(row => {
+                const values = row.split(',');
+                categories.push(values[0]);
+                sales.push(Number(values[1]));
+            });
+
+            new Chart(document.getElementById('salesChart'), {
+                type: 'bar',
+
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Total Sales',
+                        data: sales
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Sales'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Category'
+                            }
+                        }
+                    }
+                }
+            });
+
+        });
+    </script>
+
+</body>
+</html>

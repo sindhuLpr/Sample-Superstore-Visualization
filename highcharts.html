@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Superstore Monthly Sales - Highcharts</title>
+
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+</head>
+
+<body>
+
+    <h2 style="text-align:center;">
+        Sample Superstore - Monthly Sales Trend
+    </h2>
+
+    <div id="salesChart" style="width:90%; height:500px; margin:auto;"></div>
+
+    <script>
+        fetch('monthly_sales.csv')
+        .then(response => response.text())
+        .then(csvText => {
+
+            const rows = csvText.trim().split('\n').slice(1);
+
+            const months = [];
+            const sales = [];
+
+            rows.forEach(row => {
+                const values = row.split(',');
+                months.push(values[0]);
+                sales.push(Number(values[1]));
+            });
+
+            Highcharts.chart('salesChart', {
+                chart: {
+                    type: 'line'
+                },
+
+                title: {
+                    text: 'Monthly Sales Trend'
+                },
+
+                xAxis: {
+                    categories: months,
+                    title: {
+                        text: 'Month'
+                    }
+                },
+
+                yAxis: {
+                    title: {
+                        text: 'Total Sales'
+                    }
+                },
+
+                series: [{
+                    name: 'Sales',
+                    data: sales
+                }]
+            });
+
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Superstore Sales Choropleth Map</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- PapaParse library for reading CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <style>
+        #map {
+            height: 550px;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2 style="text-align:center;">
+    Sample Superstore – US State-wise Sales and Profit Analysis
+</h2>
+
+<p style="text-align:center;">
+    Interactive Choropleth Map using Leaflet
+</p>
+
+    <div id="map"></div>
+
+    <script>
+        // Initialize the Leaflet map
+        var map = L.map('map').setView([37.8, -96], 4);
+
+        // Add the map background
+        L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            {
+                attribution: 'Tiles &copy; Esri'
+            }
+        ).addTo(map);
+
+        // Load the CSV and GeoJSON files
+        Promise.all([
+            fetch('us_state_sales_profit.csv')
+                .then(response => response.text()),
+
+            fetch('us-states.json.txt')
+                .then(response => response.json())
+        ])
+        .then(([csvText, geoData]) => {
+
+            // Read CSV data
+            const salesData = Papa.parse(csvText, {
+                header: true,
+                dynamicTyping: true
+            }).data;
+
+            // Display the loaded data in browser console
+           // Create a lookup table for state-wise sales
+const salesLookup = {};
+
+salesData.forEach(row => {
+    salesLookup[row['State/Province']] = row.Sales;
+});
+
+// Define colours based on sales values
+function getColor(sales) {
+    return sales > 100000 ? '#800026' :
+           sales > 50000  ? '#BD0026' :
+           sales > 20000  ? '#E31A1C' :
+           sales > 10000  ? '#FC4E2A' :
+                            '#FD8D3C';
+}
+
+// Add GeoJSON state boundaries
+L.geoJSON(geoData, {
+    style: function(feature) {
+        const sales = salesLookup[feature.properties.name] || 0;
+
+        return {
+            fillColor: getColor(sales),
+            weight: 1,
+            opacity: 1,
+            color: 'white',
+            fillOpacity: 0.7
+        };
+    },
+
+    onEachFeature: function(feature, layer) {
+        const state = feature.properties.name;
+
+        const row = salesData.find(
+            item => item['State/Province'] === state
+        );
+
+        if (row) {
+            layer.bindPopup(
+                '<b>State:</b> ' + state +
+                '<br><b>Sales:</b> $' + row.Sales.toFixed(2) +
+                '<br><b>Profit:</b> $' + row.Profit.toFixed(2)
+            );
+        }
+    }
+}).addTo(map);
+// Create map legend
+var legend = L.control({position: 'bottomright'});
+
+legend.onAdd = function(map) {
+    var div = L.DomUtil.create('div', 'info legend');
+
+    var grades = [0, 10000, 20000, 50000, 100000];
+    var labels = [];
+
+    for (var i = 0; i < grades.length; i++) {
+        labels.push(
+            '<i style="background:' + getColor(grades[i] + 1) +
+            '; width:18px; height:12px; display:inline-block;"></i> ' +
+            grades[i] + (grades[i + 1] ? '&ndash;' + grades[i + 1] + '<br>' : '+')
+        );
+    }
+
+    div.innerHTML = labels.join('<br>');
+    div.style.background = 'white';
+    div.style.padding = '10px';
+
+    return div;
+};
+
+legend.addTo(map);
+
+        })
+        .catch(error => {
+            console.error('Error loading files:', error);
+        });
+    </script>
+
+</body>
+</html>
